@@ -1,0 +1,14 @@
+@startuml
+' Simple ER for Delivery Service
+!theme plain
+
+entity "deliveries" as Deliveries {
+  * id : UUID
+  --
+  orderId : UUID
+  address : TEXT
+  status : VARCHAR(16)
+  createdAt : DATETIME
+}
+
+@enduml

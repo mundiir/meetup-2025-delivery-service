@@ -1,0 +1,48 @@
+@startuml
+' Activity diagram for CreateDelivery flow
+
+title Activity - CreateDelivery
+
+start
+:OrdersService sends POST /deliveries;
+:Delivery API reads JSON body;
+if (Valid JSON?) then (no)
+  :HTTP 400 Invalid JSON;
+  stop
+else (yes)
+  :Validate fields (orderId, destinationCountry, address, packageWeightGrams);
+  if (Fields valid?) then (no)
+    :HTTP 422 Validation error;
+    stop
+  else (yes)
+    :Invoke CreateDeliveryHandler;
+    :Validate address via AddressValidator;
+    if (Unsupported country?) then (yes)
+      :Throw UnsupportedDestinationCountryException;
+      :HTTP 400 Unsupported destination country;
+      stop
+    else (no)
+      :Call CarrierPlatform.createShipment();
+      if (Rejected?) then (yes)
+        :Throw DeliveryRejectedException;
+        :HTTP 403 Delivery rejected by carrier;
+        stop
+      elseif (Transient carrier error?) then (yes)
+        :Throw TransientCarrierException;
+        :HTTP 503 Carrier temporarily unavailable;
+        stop
+      elseif (Other error?) then (yes)
+        :HTTP 400 Bad request;
+        stop
+      else (success)
+        :Persist Delivery via DeliveryRepository;
+        :Return 201 with deliveryId and event payload;
+        stop
+      endif
+    endif
+  endif
+endif
+
+footer [[sequence.svg Back to Sequence]] | [[component.svg Back to Component]]
+@enduml
+

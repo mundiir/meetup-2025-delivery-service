@@ -1,0 +1,32 @@
+@startuml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_TOP_DOWN()
+
+title Component - Delivery Service
+
+Container_Boundary(delivery_cmp, "Delivery Service") {
+  Component(delivery_api, "DeliveryController", "HTTP/REST")
+  Component(delivery_uc, "CreateDelivery Use Case", "Application Service", $link="sequence.svg")
+  Component(delivery_repo, "DeliveryRepository (Adapter)", "Persistence", $link="https://github.com/mundiir/meetup-2025-delivery-service/tree/main/src/Infrastructure/Persistence")
+  Component(delivery_gateway, "CarrierGateway (Adapter)", "HTTP client", $link="https://github.com/mundiir/meetup-2025-delivery-service/tree/main/src/Infrastructure/Http")
+  Component(delivery_validator, "AddressValidator", "Domain Service")
+}
+
+' External dependencies around the container (Containers)
+ContainerDb(delivery_db, "Deliveries DB", "SQLite", $link="er.svg")
+System_Ext(carrier_sys, "Carrier Platform", "External System")
+
+Rel(delivery_api, delivery_uc, "Handle Create Delivery request")
+Rel(delivery_uc, delivery_validator, "Validate address")
+Rel(delivery_uc, delivery_repo, "Persist delivery")
+Rel(delivery_uc, delivery_gateway, "Create shipment")
+
+' Adapters talk to external containers
+Rel(delivery_repo, delivery_db, "Reads/Writes")
+Rel(delivery_gateway, carrier_sys, "HTTP")
+
+footer [[https://mundiir.github.io/meetup-2025-landscape/c4-containers.svg Back to Container]]
+@enduml
+

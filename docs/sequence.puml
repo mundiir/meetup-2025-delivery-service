@@ -1,0 +1,74 @@
+@startuml
+' Sequence for CreateDelivery Use Case with activations and edge cases
+actor Client
+participant "DeliveryController" as Controller
+participant "CreateDelivery Use Case" as UseCase
+participant CarrierGateway as Carrier
+participant DeliveryRepository as Repo
+
+' Title for clarity
+title Sequence - CreateDelivery
+
+Client -> Controller: POST /deliveries
+activate Controller
+alt Invalid JSON body
+  Controller --> Client: 400 Invalid JSON
+  deactivate Controller
+else Valid JSON
+  Controller -> UseCase: handle(command)
+  activate UseCase
+  UseCase -> UseCase: Validate fields
+  alt Validation errors
+    UseCase --> Controller: ValidationException
+    deactivate UseCase
+    Controller --> Client: 422 Unprocessable Entity
+    deactivate Controller
+  else Fields valid
+    UseCase -> UseCase: Validate address
+    alt Unsupported destination country
+      UseCase --> Controller: UnsupportedDestinationCountry
+      deactivate UseCase
+      Controller --> Client: 400 Unsupported destination country
+      deactivate Controller
+    else Address acceptable
+      UseCase -> Carrier: createShipment(orderId, address)
+      activate Carrier
+      alt Rejected by carrier
+        Carrier --> UseCase: rejected
+        deactivate Carrier
+        UseCase --> Controller: DeliveryRejected
+        deactivate UseCase
+        Controller --> Client: 403 Forbidden
+        deactivate Controller
+      else Transient carrier error
+        Carrier --> UseCase: 5xx/timeout
+        deactivate Carrier
+        UseCase --> Controller: TransientCarrierError
+        deactivate UseCase
+        Controller --> Client: 503 Service Unavailable
+        deactivate Controller
+      else Other error
+        Carrier --> UseCase: error
+        deactivate Carrier
+        UseCase --> Controller: BadRequest
+        deactivate UseCase
+        Controller --> Client: 400 Bad Request
+        deactivate Controller
+      else Success
+        Carrier --> UseCase: shipmentId
+        deactivate Carrier
+        UseCase -> Repo: save(delivery)
+        activate Repo
+        Repo --> UseCase: ok
+        deactivate Repo
+        UseCase --> Controller: DeliveryCreated
+        deactivate UseCase
+        Controller --> Client: 201 Created
+        deactivate Controller
+      end
+    end
+  end
+end
+
+footer [[https://mundiir.github.io/meetup-2025-delivery-service/c4-component.svg Back to C4 Component]]
+@enduml

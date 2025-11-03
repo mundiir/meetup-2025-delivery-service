@@ -1,0 +1,35 @@
+@startuml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_TOP_DOWN()
+
+title Component - Delivery Service
+
+Container_Boundary(delivery_cmp, "Delivery Service") {
+  Component(delivery_controller, "Delivery Controller", "HTTP Adapter")
+  Component(delivery_uc_create, "CreateDelivery Use Case", "Application Service", $link="sequence.svg")
+  Component(delivery_repo_port, "DeliveryRepository (Port)", "Interface")
+  Component(delivery_repo_impl, "PdoDeliveryRepository", "Adapter: PDO/SQLite")
+  Component(delivery_gateway_port, "CarrierGateway (Port)", "Interface")
+  Component(delivery_gateway_impl, "SimpleCarrierGateway", "Adapter: HTTP")
+  Component(delivery_validator, "AddressValidator", "Domain Service")
+}
+
+ContainerDb(delivery_db, "Deliveries DB", "SQLite", $link="er.svg")
+System_Ext(carrier_sys, "Carrier Platform", "External API")
+
+Rel(delivery_controller, delivery_uc_create, "Invokes")
+Rel(delivery_uc_create, delivery_validator, "Validates address")
+Rel(delivery_uc_create, delivery_repo_port, "Stores delivery")
+Rel(delivery_uc_create, delivery_gateway_port, "Creates shipment")
+
+Rel(delivery_repo_impl, delivery_repo_port, "Implements")
+Rel(delivery_gateway_impl, delivery_gateway_port, "Implements")
+
+Rel(delivery_repo_impl, delivery_db, "Reads/Writes")
+Rel(delivery_gateway_impl, carrier_sys, "HTTP")
+
+footer [[https://mundiir.github.io/meetup-2025-landscape/c4-containers.svg Back to Container]]
+@enduml
